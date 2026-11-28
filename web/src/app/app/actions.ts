@@ -62,9 +62,7 @@ export async function saveAcademic(
       consent_at: input.data.data_consent ? new Date().toISOString() : null,
       consent_version: "web-1",
     };
-    if (formattedCustomDept) {
-      updateData.bio = `Department: ${formattedCustomDept}`;
-    }
+    updateData.custom_department = formattedCustomDept;
     const { error } = await db
       .from("profiles")
       .update(updateData)

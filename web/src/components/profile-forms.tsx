@@ -64,7 +64,8 @@ export function Academic({ d, next }: { d: Dataset; next?: string }) {
             <input
               name="custom_department"
               maxLength={100}
-              placeholder="e.g. Agricultural & Bioresources Engineering"
+              defaultValue={p.custom_department || ""}
+              placeholder="e.g. Metallurgical & Material Engineering"
             />
           </label>
         )}

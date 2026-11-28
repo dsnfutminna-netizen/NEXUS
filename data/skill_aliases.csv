@@ -222,3 +222,70 @@ stakeholder-management,stakeholder management
 stakeholder-management,stakeholders
 adaptability,adaptability
 adaptability,flexibility
+cad-solidworks,solidworks
+cad-solidworks,3d cad
+cad-solidworks,cad
+cad-solidworks,autocad
+cad-solidworks,catia
+cad-solidworks,ptc creo
+cad-solidworks,3d modeling
+cad-solidworks,mechanical design
+embedded-c,embedded c
+embedded-c,microcontroller
+embedded-c,microcontrollers
+embedded-c,stm32
+embedded-c,arduino
+embedded-c,esp32
+embedded-c,pic microcontroller
+embedded-c,embedded systems
+circuit-design,pcb
+circuit-design,pcb design
+circuit-design,circuit design
+circuit-design,schematic
+circuit-design,schematic design
+circuit-design,altium
+circuit-design,kicad
+circuit-design,eagle pcb
+iot-sensors,iot
+iot-sensors,internet of things
+iot-sensors,sensor
+iot-sensors,sensors
+iot-sensors,mqtt
+iot-sensors,telemetry
+iot-sensors,smart devices
+plc-automation,plc
+plc-automation,programmable logic controller
+plc-automation,scada
+plc-automation,ladder logic
+plc-automation,industrial automation
+plc-automation,hmi
+no-code-automation,zapier
+no-code-automation,make.com
+no-code-automation,integromat
+no-code-automation,n8n
+no-code-automation,workflow automation
+no-code-automation,power automate
+technical-writing,technical writing
+technical-writing,technical documentation
+technical-writing,api documentation
+technical-writing,api docs
+technical-writing,developer documentation
+technical-writing,user manuals
+health-informatics,health informatics
+health-informatics,ehr
+health-informatics,emr
+health-informatics,clinical data
+health-informatics,healthcare informatics
+health-informatics,health records
+bioinformatics,bioinformatics
+bioinformatics,computational biology
+bioinformatics,biopython
+bioinformatics,blast
+bioinformatics,genomic data
+bioinformatics,genomics
+agile-scrum,agile
+agile-scrum,scrum
+agile-scrum,sprint
+agile-scrum,kanban
+agile-scrum,jira
+agile-scrum,agile methodology

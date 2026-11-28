@@ -4,6 +4,7 @@ export type Profile = {
   email: string;
   role: string;
   department_id: number | null;
+  custom_department?: string | null;
   level: number | null;
   cgpa: number | null;
   target_career_id: number | null;
