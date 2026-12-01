@@ -140,6 +140,9 @@ create table if not exists public.department_baseline_skills (
 
 alter table public.department_baseline_skills enable row level security;
 
+drop policy if exists "department_baseline_skills_readable"
+  on public.department_baseline_skills;
+
 create policy "department_baseline_skills_readable"
   on public.department_baseline_skills
   for select

@@ -17,6 +17,9 @@ create index if not exists idx_learning_resources_skill on public.skill_learning
 
 alter table public.skill_learning_resources enable row level security;
 
+drop policy if exists "learning_resources_readable"
+  on public.skill_learning_resources;
+
 create policy "learning_resources_readable"
   on public.skill_learning_resources
   for select
@@ -41,17 +44,26 @@ create index if not exists idx_skill_completions_skill on public.skill_completio
 
 alter table public.skill_completions enable row level security;
 
+drop policy if exists "skill_completions_own_select"
+  on public.skill_completions;
+
 create policy "skill_completions_own_select"
   on public.skill_completions
   for select
   to authenticated
   using (auth.uid() = student_id or public.is_pilot_admin());
 
+drop policy if exists "skill_completions_own_insert"
+  on public.skill_completions;
+
 create policy "skill_completions_own_insert"
   on public.skill_completions
   for insert
   to authenticated
   with check (auth.uid() = student_id);
+
+drop policy if exists "skill_completions_own_update"
+  on public.skill_completions;
 
 create policy "skill_completions_own_update"
   on public.skill_completions
