@@ -242,3 +242,58 @@ export async function reviewFeedback(
   revalidatePath("/app/admin");
   return { success: "Review saved." };
 }
+
+export async function completeSkillLearning(
+  _: FormState,
+  f: FormData,
+): Promise<FormState> {
+  const { db } = await session();
+  const skillId = number(f, "skill_id");
+  const resourceId = number(f, "resource_id");
+  const proofUrl = text(f, "proof_url");
+  const reflection = text(f, "reflection");
+
+  if (!skillId || !Number.isInteger(skillId) || skillId < 1) {
+    return { error: "Invalid skill selected." };
+  }
+  if (proofUrl) {
+    try {
+      const u = new URL(proofUrl);
+      if (!["http:", "https:"].includes(u.protocol)) {
+        return { error: "Proof link must start with https:// or http://." };
+      }
+    } catch {
+      return { error: "Enter a valid URL for your proof of work." };
+    }
+  }
+  if (reflection.length > 1000) {
+    return { error: "Reflection must be under 1,000 characters." };
+  }
+
+  try {
+    const { data, error } = await db.rpc("complete_skill_learning", {
+      p_skill_id: skillId,
+      p_resource_id: resourceId,
+      p_proof_url: proofUrl || null,
+      p_reflection: reflection || null,
+    });
+    if (error) {
+      return { error: "Could not record completion. Please try again." };
+    }
+    revalidatePath("/app", "layout");
+    revalidatePath("/app/roadmap");
+    revalidatePath("/app/opportunities");
+    await logEvent("skill_learning_completed", {
+      type: "skill",
+      id: String(skillId),
+      metadata: { achieved_rank: data, has_proof: Boolean(proofUrl) },
+    });
+    const labels = ["Not yet", "Beginner", "Intermediate", "Advanced", "Expert"];
+    const rankLabel = labels[Number(data)] || "Intermediate";
+    return {
+      success: `Module completed! Your verified skill level is now ${rankLabel}.`,
+    };
+  } catch {
+    return { error: "Connection interrupted. Please retry." };
+  }
+}

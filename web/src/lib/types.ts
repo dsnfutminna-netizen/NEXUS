@@ -47,6 +47,24 @@ export type Opportunity = {
   careers: string[];
   departments: number[];
 };
+export type LearningResource = {
+  id: number;
+  skill_id: number;
+  resource_type: "video" | "guide";
+  title: string;
+  url: string;
+  provider: string;
+  estimated_hours: number;
+};
+export type SkillCompletion = {
+  id: string;
+  skill_id: number;
+  resource_id: number | null;
+  proof_url: string | null;
+  reflection: string | null;
+  achieved_rank: number;
+  created_at: string;
+};
 export type Dataset = {
   profile: Profile;
   skills: Skill[];
@@ -59,5 +77,7 @@ export type Dataset = {
   interests: number[];
   opportunities: Opportunity[];
   saved: string[];
+  learningResources?: LearningResource[];
+  skillCompletions?: SkillCompletion[];
 };
 export type FormState = { error?: string; success?: string };

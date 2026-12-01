@@ -2,7 +2,13 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { supabase } from "./supabase";
-import type { Dataset, Profile, Opportunity } from "./types";
+import type {
+  Dataset,
+  Profile,
+  Opportunity,
+  LearningResource,
+  SkillCompletion,
+} from "./types";
 export const session = cache(async () => {
   const db = await supabase();
   const { data, error } = await db.auth.getUser();
@@ -37,6 +43,14 @@ export const dataset = cache(async (): Promise<Dataset> => {
       if (q.data.length < 500) return rows;
     }
   }
+  async function optionalAll(table: string, order = "id") {
+    try {
+      const q = await db.from(table).select("*").order(order).limit(500);
+      return q.error ? [] : q.data;
+    } catch {
+      return [];
+    }
+  }
   const tables = await Promise.all([
     all("skills"),
     all("careers"),
@@ -51,6 +65,8 @@ export const dataset = cache(async (): Promise<Dataset> => {
     all("opportunity_careers", "career_id"),
     all("opportunity_departments", "department_id"),
     all("saved_opportunities", "opportunity_id"),
+    optionalAll("skill_learning_resources"),
+    optionalAll("skill_completions", "created_at"),
   ]);
   const [
     skills,
@@ -66,6 +82,8 @@ export const dataset = cache(async (): Promise<Dataset> => {
     careerLinks,
     deptLinks,
     saved,
+    learningResources,
+    skillCompletions,
   ] = tables;
   const opportunities = opps.map((o) => ({
     ...o,
@@ -99,5 +117,7 @@ export const dataset = cache(async (): Promise<Dataset> => {
     interests: interests.map((r) => r.industry_id),
     opportunities,
     saved: saved.map((r) => r.opportunity_id),
+    learningResources: learningResources as unknown as LearningResource[],
+    skillCompletions: skillCompletions as unknown as SkillCompletion[],
   } as Dataset;
 });

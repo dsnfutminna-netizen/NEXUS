@@ -29,6 +29,26 @@ export default async function Admin({
 
   const { data: metrics } = await db.rpc("admin_metrics");
   const m = (metrics ?? {}) as Record<string, number>;
+  const { data: telemetryData } = await db.rpc("admin_telemetry");
+  const t = (telemetryData ?? {}) as {
+    departments?: { name: string; students: number }[];
+    careers?: { name: string; students: number }[];
+    skill_deficits?: { skill: string; slug: string; students_with_gap: number }[];
+    completions_total?: number;
+    recent_completions?: {
+      student_name: string;
+      skill_name: string;
+      achieved_rank: number;
+      proof_url: string | null;
+      created_at: string;
+    }[];
+    digest_sent_count?: number;
+    recent_events?: {
+      student_name: string;
+      event_type: string;
+      created_at: string;
+    }[];
+  };
   const { count: oppCount } = await db
     .from("opportunities")
     .select("*", { count: "exact", head: true });
@@ -80,9 +100,145 @@ export default async function Admin({
         </div>
         <div>
           <span>
+            <b>{t.completions_total ?? 0}</b> verified skill completions
+          </span>
+        </div>
+        <div>
+          <span>
+            <b>{t.digest_sent_count ?? 0}</b> matched digests sent
+          </span>
+        </div>
+        <div>
+          <span>
             <b>{reports?.length ?? 0}</b> total reports in view
           </span>
         </div>
+      </div>
+
+      <div className="section-heading">
+        <h2>Real-time platform telemetry</h2>
+        <span>Live student progression, deficits, and activity</span>
+      </div>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+          gap: "1rem",
+          marginBottom: "2rem",
+        }}
+      >
+        <section className="card" style={{ padding: "1.25rem" }}>
+          <span className="eyebrow">SKILL DEFICIT HEATMAP</span>
+          <h3 style={{ margin: "0.25rem 0 0.75rem" }}>Top campus bottlenecks</h3>
+          {t.skill_deficits?.length ? (
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: "0.5rem" }}>
+              {t.skill_deficits.map((s) => (
+                <li
+                  key={s.slug}
+                  style={{ display: "flex", justifyContent: "space-between", fontSize: "0.92rem" }}
+                >
+                  <span>{s.skill}</span>
+                  <b>{s.students_with_gap} need this</b>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="fine-print">No skill deficit data yet.</p>
+          )}
+        </section>
+
+        <section className="card" style={{ padding: "1.25rem" }}>
+          <span className="eyebrow">ACADEMIC REACH</span>
+          <h3 style={{ margin: "0.25rem 0 0.75rem" }}>Top departments</h3>
+          {t.departments?.length ? (
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: "0.5rem" }}>
+              {t.departments.map((d) => (
+                <li
+                  key={d.name}
+                  style={{ display: "flex", justifyContent: "space-between", fontSize: "0.92rem" }}
+                >
+                  <span>{d.name}</span>
+                  <b>{d.students}</b>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="fine-print">No department registrations yet.</p>
+          )}
+        </section>
+
+        <section className="card" style={{ padding: "1.25rem" }}>
+          <span className="eyebrow">CAREER DIRECTION</span>
+          <h3 style={{ margin: "0.25rem 0 0.75rem" }}>Target pathways</h3>
+          {t.careers?.length ? (
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: "0.5rem" }}>
+              {t.careers.map((c) => (
+                <li
+                  key={c.name}
+                  style={{ display: "flex", justifyContent: "space-between", fontSize: "0.92rem" }}
+                >
+                  <span>{c.name}</span>
+                  <b>{c.students}</b>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="fine-print">No career selections yet.</p>
+          )}
+        </section>
+
+        <section className="card" style={{ padding: "1.25rem" }}>
+          <span className="eyebrow">LIVE PROGRESS</span>
+          <h3 style={{ margin: "0.25rem 0 0.75rem" }}>Recent skill completions</h3>
+          {t.recent_completions?.length ? (
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: "0.6rem" }}>
+              {t.recent_completions.map((c, idx) => (
+                <li key={idx} style={{ fontSize: "0.9rem" }}>
+                  <div>
+                    <b>{c.student_name}</b> completed <b>{c.skill_name}</b> (Rank {c.achieved_rank})
+                  </div>
+                  <div className="fine-print">
+                    {new Date(c.created_at).toLocaleDateString("en-GB")}
+                    {c.proof_url ? (
+                      <>
+                        {" · "}
+                        <a href={c.proof_url} target="_blank" rel="noopener noreferrer">
+                          Proof ↗
+                        </a>
+                      </>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="fine-print">No learning module completions yet.</p>
+          )}
+        </section>
+
+        <section className="card" style={{ padding: "1.25rem" }}>
+          <span className="eyebrow">REAL-TIME STREAM</span>
+          <h3 style={{ margin: "0.25rem 0 0.75rem" }}>Recent student events</h3>
+          {t.recent_events?.length ? (
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: "0.5rem" }}>
+              {t.recent_events.map((e, idx) => (
+                <li
+                  key={idx}
+                  style={{ display: "flex", justifyContent: "space-between", gap: "0.5rem", fontSize: "0.88rem" }}
+                >
+                  <span>
+                    <b>{e.student_name}</b> · {e.event_type}
+                  </span>
+                  <span className="fine-print">
+                    {new Date(e.created_at).toLocaleDateString("en-GB")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="fine-print">No recent events logged.</p>
+          )}
+        </section>
       </div>
       <form className="filters">
         <label>

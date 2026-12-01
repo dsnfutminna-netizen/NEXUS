@@ -45,7 +45,7 @@ def log_event(url: str, key: str, user_id: str, event_type: str, metadata: dict)
     try:
         endpoint = f"{url}/rest/v1/events"
         data = json.dumps({
-            "user_id": user_id,
+            "student_id": user_id,
             "event_type": event_type,
             "metadata": metadata,
             "created_at": datetime.now(timezone.utc).isoformat(),
@@ -280,7 +280,7 @@ def main():
         sid = r["student_id"]
         s = skill_by_id.get(r["skill_id"])
         if s:
-            student_skills_map.setdefault(sid, {})[s["slug"]] = r.get("rank", 0)
+            student_skills_map.setdefault(sid, {})[s["slug"]] = r.get("proficiency_rank", 0)
 
     print(f"Loaded {len(students)} consented students and {len(opportunities)} active opportunities.")
     sent_count = 0
