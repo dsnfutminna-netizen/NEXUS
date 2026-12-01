@@ -3,7 +3,10 @@ import { useState } from "react";
 import { BookOpen, PlayCircle, CheckCircle2, ExternalLink } from "lucide-react";
 import type { LearningResource, SkillCompletion } from "@/lib/types";
 import { ActionForm } from "./form";
-import { completeSkillLearning } from "@/app/app/actions";
+import {
+  completeSkillLearning,
+  suggestLearningResource,
+} from "@/app/app/actions";
 import { levels, safeUrl } from "@/lib/intelligence";
 
 function youtubeEmbedUrl(rawUrl: string): string | null {
@@ -28,25 +31,34 @@ export function LearningCard({
   skillName,
   resources,
   completion,
+  currentRank = 0,
   defaultOpen = false,
 }: {
   skillId: number;
   skillName: string;
   resources: LearningResource[];
   completion?: SkillCompletion;
+  currentRank?: number;
   defaultOpen?: boolean;
 }) {
-  const videos = resources.filter((r) => r.resource_type === "video");
-  const guides = resources.filter((r) => r.resource_type === "guide");
+  const targetDiff =
+    currentRank >= 3 ? "advanced" : currentRank === 2 ? "intermediate" : "beginner";
+  const rankDiff = (d?: string) => (d === targetDiff ? 0 : d === "beginner" ? 1 : 2);
+  const approved = resources
+    .filter((r) => r.is_approved !== false)
+    .sort((a, b) => rankDiff(a.difficulty) - rankDiff(b.difficulty));
+  const videos = approved.filter((r) => r.resource_type === "video");
+  const guides = approved.filter((r) => r.resource_type === "guide");
   const [tab, setTab] = useState<"video" | "guide">(
     videos.length > 0 ? "video" : "guide",
   );
   const [showProofForm, setShowProofForm] = useState(defaultOpen);
+  const [showSuggestForm, setShowSuggestForm] = useState(false);
 
-  if (!resources.length) return null;
+  if (!approved.length) return null;
 
   const activeList = tab === "video" && videos.length ? videos : guides;
-  const activeResource = activeList[0] || resources[0];
+  const activeResource = activeList[0] || approved[0];
   const embedSrc =
     activeResource?.resource_type === "video"
       ? youtubeEmbedUrl(activeResource.url)
@@ -115,7 +127,10 @@ export function LearningCard({
           </p>
           <p className="fine-print" style={{ margin: "0 0 0.75rem" }}>
             Provider: <b>{activeResource.provider}</b> · Est.{" "}
-            {activeResource.estimated_hours} hrs
+            {activeResource.estimated_hours} hrs · Level:{" "}
+            <b style={{ textTransform: "capitalize" }}>
+              {activeResource.difficulty || "beginner"}
+            </b>
           </p>
 
           {embedSrc && (
@@ -244,6 +259,52 @@ export function LearningCard({
             )}
           </>
         )}
+
+        <div style={{ marginTop: "0.75rem" }}>
+          <button
+            type="button"
+            className="text-link"
+            style={{ background: "none", border: 0, padding: 0, cursor: "pointer", fontSize: "0.85rem" }}
+            onClick={() => setShowSuggestForm((v) => !v)}
+          >
+            {showSuggestForm ? "Cancel resource suggestion" : "+ Suggest a better video or guide"}
+          </button>
+          {showSuggestForm && (
+            <div style={{ marginTop: "0.65rem" }}>
+              <ActionForm
+                action={suggestLearningResource}
+                label="Submit for review →"
+              >
+                <input type="hidden" name="skill_id" value={skillId} />
+                <div className="form-grid">
+                  <label>
+                    Type
+                    <select name="resource_type" defaultValue="video">
+                      <option value="video">Video (YouTube)</option>
+                      <option value="guide">Guide / Docs</option>
+                    </select>
+                  </label>
+                  <label>
+                    Level
+                    <select name="difficulty" defaultValue={targetDiff}>
+                      <option value="beginner">Beginner</option>
+                      <option value="intermediate">Intermediate</option>
+                      <option value="advanced">Advanced</option>
+                    </select>
+                  </label>
+                </div>
+                <label>
+                  Title
+                  <input name="title" required maxLength={160} placeholder="e.g. Crash Course in ..." />
+                </label>
+                <label>
+                  URL
+                  <input name="url" type="url" required placeholder="https://..." />
+                </label>
+              </ActionForm>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

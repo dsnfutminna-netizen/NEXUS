@@ -54,6 +54,7 @@ export default async function Roadmap() {
             skillName={focus.name}
             resources={resources.filter((r) => r.skill_id === focus.id)}
             completion={completions.find((c) => c.skill_id === focus.id)}
+            currentRank={focus.current}
           />
         </section>
       ) : (
@@ -114,6 +115,7 @@ export default async function Roadmap() {
                     skillName={g.name}
                     resources={skillRes}
                     completion={skillComp}
+                    currentRank={g.current}
                   />
                 </details>
               )}

@@ -297,3 +297,182 @@ export async function completeSkillLearning(
     return { error: "Connection interrupted. Please retry." };
   }
 }
+
+export async function publishOpportunity(
+  _: FormState,
+  f: FormData,
+): Promise<FormState> {
+  const { db, profile } = await session();
+  if (profile.role !== "admin") return { error: "Access denied." };
+
+  const rawText = text(f, "raw_text");
+  const url = text(f, "url");
+  const manualTitle = text(f, "title");
+  const manualOrg = text(f, "organization");
+  const manualCategory = text(f, "category");
+  const manualLocation = text(f, "location");
+  const deadline = text(f, "deadline");
+
+  try {
+    const parsedUrl = new URL(url);
+    if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+      return { error: "Opportunity URL must start with https:// or http://." };
+    }
+  } catch {
+    return { error: "Enter a valid opportunity URL." };
+  }
+
+  if (!rawText && !manualTitle) {
+    return { error: "Paste an opportunity description or enter a title." };
+  }
+
+  const [{ data: allSkills }, { data: allCareers }] = await Promise.all([
+    db.from("skills").select("slug, name"),
+    db.from("careers").select("slug, name"),
+  ]);
+
+  const validSkills = new Set((allSkills || []).map((s: { slug: string }) => s.slug));
+  const validCareers = new Set((allCareers || []).map((c: { slug: string }) => c.slug));
+
+  let title = manualTitle || rawText.split("\n")[0].slice(0, 120);
+  let organization = manualOrg || "Partner Organization";
+  let category = manualCategory || "internship";
+  let location = manualLocation || "Nigeria / Remote";
+  let isRemote = /remote|online|anywhere/i.test(`${rawText} ${location}`);
+  let skillSlugs: string[] = [];
+  let careerSlugs: string[] = [];
+
+  const geminiKey = process.env.GEMINI_API_KEY;
+  if (geminiKey && rawText) {
+    try {
+      const prompt = `Extract structured opportunity metadata from the text below.
+Return ONLY valid JSON with keys:
+"title" (string), "organization" (string), "category" (one of: internship, job, fellowship, scholarship, hackathon, training),
+"location" (string), "is_remote" (boolean),
+"skill_slugs" (array of 1-6 slugs from: ${Array.from(validSkills).join(", ")}),
+"career_slugs" (array of 1-3 slugs from: ${Array.from(validCareers).join(", ")}).
+
+Text:
+${rawText.slice(0, 2500)}`;
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
+          }),
+        },
+      );
+      if (res.ok) {
+        const payload = await res.json();
+        const extracted = JSON.parse(
+          payload?.candidates?.[0]?.content?.parts?.[0]?.text || "{}",
+        );
+        if (!manualTitle && extracted.title) title = String(extracted.title);
+        if (!manualOrg && extracted.organization) organization = String(extracted.organization);
+        if (!manualCategory && extracted.category) category = String(extracted.category);
+        if (!manualLocation && extracted.location) location = String(extracted.location);
+        if (typeof extracted.is_remote === "boolean") isRemote = extracted.is_remote;
+        skillSlugs = (extracted.skill_slugs || []).filter((s: string) => validSkills.has(s));
+        careerSlugs = (extracted.career_slugs || []).filter((c: string) => validCareers.has(c));
+      }
+    } catch {
+      /* fall back to deterministic matching */
+    }
+  }
+
+  if (!skillSlugs.length) {
+    const hay = `${title} ${rawText}`.toLowerCase();
+    skillSlugs = (allSkills || [])
+      .filter((s: { slug: string; name: string }) =>
+        hay.includes(s.slug.replace(/-/g, " ")) || hay.includes(s.name.toLowerCase()),
+      )
+      .map((s: { slug: string }) => s.slug)
+      .slice(0, 6);
+  }
+
+  try {
+    const { error } = await db.rpc("admin_publish_opportunity", {
+      p_title: title,
+      p_organization: organization,
+      p_category: category,
+      p_url: url,
+      p_description: rawText || title,
+      p_location: location,
+      p_is_remote: isRemote,
+      p_deadline: deadline || null,
+      p_skill_slugs: skillSlugs,
+      p_career_slugs: careerSlugs,
+    });
+    if (error) return { error: "Could not publish opportunity: " + error.message };
+    revalidatePath("/app", "layout");
+    revalidatePath("/app/opportunities");
+    revalidatePath("/app/admin");
+    return {
+      success: `Published "${title}" (${skillSlugs.length} skills auto-tagged).`,
+    };
+  } catch {
+    return { error: "Connection interrupted while publishing." };
+  }
+}
+
+export async function suggestLearningResource(
+  _: FormState,
+  f: FormData,
+): Promise<FormState> {
+  const { db } = await session();
+  const skillId = number(f, "skill_id");
+  const resourceType = text(f, "resource_type");
+  const title = text(f, "title");
+  const url = text(f, "url");
+  const provider = text(f, "provider") || "Community";
+  const difficulty = text(f, "difficulty") || "beginner";
+
+  if (!skillId || skillId < 1) return { error: "Invalid skill." };
+  if (!["video", "guide"].includes(resourceType)) {
+    return { error: "Choose video or guide." };
+  }
+  if (title.length < 3) return { error: "Enter a descriptive title." };
+  try {
+    const u = new URL(url);
+    if (!["http:", "https:"].includes(u.protocol)) {
+      return { error: "URL must start with https:// or http://." };
+    }
+  } catch {
+    return { error: "Enter a valid URL." };
+  }
+
+  const { error } = await db.rpc("suggest_learning_resource", {
+    p_skill_id: skillId,
+    p_resource_type: resourceType,
+    p_title: title,
+    p_url: url,
+    p_provider: provider,
+    p_difficulty: difficulty,
+  });
+  if (error) return { error: "Could not submit suggestion. Please try again." };
+  revalidatePath("/app/roadmap");
+  revalidatePath("/app/admin");
+  return { success: "Resource suggested! It is queued for admin approval." };
+}
+
+export async function reviewLearningResource(
+  _: FormState,
+  f: FormData,
+): Promise<FormState> {
+  const { db, profile } = await session();
+  if (profile.role !== "admin") return { error: "Access denied." };
+  const id = number(f, "resource_id");
+  const approve = f.get("approve") === "true";
+  if (!id || id < 1) return { error: "Invalid resource." };
+  const { error } = await db.rpc("review_learning_resource", {
+    p_resource_id: id,
+    p_approve: approve,
+  });
+  if (error) return { error: "Could not review resource." };
+  revalidatePath("/app/admin");
+  revalidatePath("/app/roadmap");
+  return { success: approve ? "Resource approved and live." : "Suggestion removed." };
+}

@@ -22,6 +22,7 @@ import re
 import time
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from html import unescape
 from pathlib import Path
 
@@ -269,8 +270,54 @@ class OrganizationBoardsAdapter:
         return out
 
 
+class RssFeedAdapter:
+    """Pulls scholarships, fellowships, internships, and youth programs from African/global RSS feeds."""
+    name = "rss"
+    FEEDS = (
+        ("Opportunities For Africans", "https://www.opportunitiesforafricans.com/feed/"),
+        ("Opportunity Desk", "https://opportunitydesk.org/feed/"),
+    )
+
+    def fetch(self) -> list:
+        out = []
+        for org_name, feed_url in self.FEEDS:
+            try:
+                req = urllib.request.Request(
+                    feed_url,
+                    headers={"User-Agent": USER_AGENT, "Accept": "application/rss+xml, application/xml, text/xml"},
+                )
+                with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
+                    xml_bytes = resp.read()
+                root = ET.fromstring(xml_bytes)
+                for item in root.findall(".//item")[:25]:
+                    title = (item.findtext("title") or "").strip()
+                    link = (item.findtext("link") or "").strip()
+                    desc = strip_html(item.findtext("description") or "")
+                    pub_date = (item.findtext("pubDate") or "").strip()
+                    guid = (item.findtext("guid") or link).strip()
+                    cats = [c.text.strip() for c in item.findall("category") if c.text]
+                    if not title or not link:
+                        continue
+                    out.append(_norm(
+                        self.name,
+                        guid[:120],
+                        title,
+                        org_name,
+                        desc[:2000],
+                        link,
+                        category=classify_category(title, cats),
+                        is_remote=1,
+                        location="Africa / Remote",
+                        posted_at=pub_date or None,
+                        tags=cats,
+                    ))
+            except Exception:
+                continue
+        return out
+
+
 # Live adapters attempted on every refresh, in order. SampleFeed is always included
 # so the pipeline yields results even when the network is unavailable.
 DEFAULT_ADAPTERS = [SampleFeedAdapter, RemotiveAdapter, RemoteOKAdapter,
-                    JobicyAdapter, OrganizationBoardsAdapter]
+                    JobicyAdapter, OrganizationBoardsAdapter, RssFeedAdapter]
 OFFLINE_ADAPTERS = [SampleFeedAdapter]

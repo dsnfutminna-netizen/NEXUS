@@ -55,6 +55,8 @@ export type LearningResource = {
   url: string;
   provider: string;
   estimated_hours: number;
+  difficulty?: "beginner" | "intermediate" | "advanced";
+  is_approved?: boolean;
 };
 export type SkillCompletion = {
   id: string;

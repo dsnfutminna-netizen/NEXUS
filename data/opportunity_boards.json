@@ -1,1 +1,27 @@
-[]
+[
+  {
+    "platform": "greenhouse",
+    "board": "canonical",
+    "organization": "Canonical"
+  },
+  {
+    "platform": "greenhouse",
+    "board": "gitlab",
+    "organization": "GitLab"
+  },
+  {
+    "platform": "greenhouse",
+    "board": "wikimedia",
+    "organization": "Wikimedia Foundation"
+  },
+  {
+    "platform": "greenhouse",
+    "board": "andela",
+    "organization": "Andela"
+  },
+  {
+    "platform": "greenhouse",
+    "board": "figma",
+    "organization": "Figma"
+  }
+]

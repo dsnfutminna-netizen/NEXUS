@@ -3,7 +3,11 @@ import Link from "next/link";
 import { session } from "@/lib/data";
 import { PageHeading } from "@/components/page-heading";
 import { ActionForm } from "@/components/form";
-import { reviewFeedback } from "@/app/app/actions";
+import {
+  reviewFeedback,
+  publishOpportunity,
+  reviewLearningResource,
+} from "@/app/app/actions";
 export default async function Admin({
   searchParams,
 }: {
@@ -56,6 +60,12 @@ export default async function Admin({
     .from("feedback_requests")
     .select("*", { count: "exact", head: true })
     .neq("status", "resolved");
+  const { data: pendingResources } = await db
+    .from("skill_learning_resources")
+    .select("id, title, url, resource_type, provider, difficulty")
+    .eq("is_approved", false)
+    .order("created_at", { ascending: false })
+    .limit(20);
 
   return (
     <>
@@ -240,6 +250,93 @@ export default async function Admin({
           )}
         </section>
       </div>
+      <div className="section-heading">
+        <h2>Publish a new opportunity</h2>
+        <span>Paste a job, internship, or scholarship blurb — skills auto-tag</span>
+      </div>
+      <section className="card form-card" style={{ marginBottom: "2rem" }}>
+        <ActionForm action={publishOpportunity} label="Auto-tag & publish opportunity →">
+          <div className="form-grid">
+            <label>
+              Apply / Info URL (required)
+              <input name="url" type="url" required placeholder="https://..." />
+            </label>
+            <label>
+              Title (optional — auto-extracted if blank)
+              <input name="title" maxLength={160} placeholder="e.g. Hardware IoT Intern" />
+            </label>
+            <label>
+              Organization (optional)
+              <input name="organization" maxLength={120} placeholder="e.g. SmartGrid Africa" />
+            </label>
+            <label>
+              Category
+              <select name="category" defaultValue="internship">
+                <option value="internship">Internship</option>
+                <option value="fellowship">Fellowship</option>
+                <option value="scholarship">Scholarship</option>
+                <option value="hackathon">Hackathon</option>
+                <option value="training">Training</option>
+                <option value="job">Entry-level Job</option>
+              </select>
+            </label>
+            <label>
+              Location
+              <input name="location" maxLength={100} placeholder="Nigeria / Remote" />
+            </label>
+            <label>
+              Deadline (optional)
+              <input name="deadline" type="date" />
+            </label>
+          </div>
+          <label>
+            Opportunity description / WhatsApp or LinkedIn blurb
+            <textarea
+              name="raw_text"
+              rows={4}
+              maxLength={4000}
+              placeholder="Paste the announcement text here. NEXUS extracts skills and careers automatically."
+            />
+          </label>
+        </ActionForm>
+      </section>
+
+      {pendingResources && pendingResources.length > 0 && (
+        <>
+          <div className="section-heading">
+            <h2>Pending community learning resources</h2>
+            <span>{pendingResources.length} waiting for review</span>
+          </div>
+          <div style={{ display: "grid", gap: "0.75rem", marginBottom: "2rem" }}>
+            {pendingResources.map((r) => (
+              <section className="card" key={r.id} style={{ padding: "1rem" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
+                  <div>
+                    <span className="eyebrow">
+                      {r.resource_type} · {r.difficulty} · {r.provider}
+                    </span>
+                    <h3 style={{ margin: "0.2rem 0" }}>{r.title}</h3>
+                    <a href={r.url} target="_blank" rel="noopener noreferrer" className="fine-print">
+                      {r.url} ↗
+                    </a>
+                  </div>
+                  <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                    <ActionForm action={reviewLearningResource} label="Approve ✓">
+                      <input type="hidden" name="resource_id" value={r.id} />
+                      <input type="hidden" name="approve" value="true" />
+                    </ActionForm>
+                    <ActionForm action={reviewLearningResource} label="Reject">
+                      <input type="hidden" name="resource_id" value={r.id} />
+                      <input type="hidden" name="approve" value="false" />
+                    </ActionForm>
+                  </div>
+                </div>
+              </section>
+            ))}
+          </div>
+        </>
+      )}
+
       <form className="filters">
         <label>
           Status
