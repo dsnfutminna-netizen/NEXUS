@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import sys
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -198,5 +199,8 @@ if __name__ == "__main__":
     try:
         with urllib.request.urlopen(req, timeout=60) as response:
             print("Synchronized listings:", json.load(response))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        raise SystemExit(f"Feed sync failed: HTTP {exc.code} — {detail}")
     except Exception as exc:
         raise SystemExit("Feed sync failed: " + type(exc).__name__)

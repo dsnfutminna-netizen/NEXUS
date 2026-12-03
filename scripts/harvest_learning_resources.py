@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -24,8 +25,12 @@ def supabase_get(url: str, key: str, path: str) -> list:
         f"{url}/rest/v1/{path}",
         headers={"apikey": key, "Authorization": f"Bearer {key}", "Accept": "application/json"},
     )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Supabase GET {path} failed: HTTP {exc.code} — {detail}") from exc
 
 
 def supabase_insert_resource(url: str, key: str, row: dict):
@@ -127,9 +132,15 @@ def main():
         sys.exit("Error: YOUTUBE_API_KEY is required.")
 
     skills = supabase_get(sb_url, sb_key, "skills?select=id,name,slug")
-    resources = supabase_get(
-        sb_url, sb_key, "skill_learning_resources?select=skill_id,resource_type&is_approved=eq.true"
-    )
+    try:
+        resources = supabase_get(
+            sb_url, sb_key, "skill_learning_resources?select=skill_id,resource_type&is_approved=eq.true"
+        )
+    except RuntimeError:
+        # Fallback if Sprint 4 migration (is_approved column) has not been applied yet
+        resources = supabase_get(
+            sb_url, sb_key, "skill_learning_resources?select=skill_id,resource_type"
+        )
 
     video_counts = {}
     for r in resources:

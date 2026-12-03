@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 test("invalid dashboard recovery fragment is removed before showing an error", async ({ page }) => {
   await page.goto("/#access_token=invalid&refresh_token=invalid&type=recovery");
   await expect(page).toHaveURL(/\/login\?notice=expired$/);
-  await expect(page.getByRole("alert")).toContainText("invalid or expired");
+  await expect(page.locator(".notice[role=alert]")).toContainText("invalid or expired");
 });
 test("mobile onboarding saves before continuing", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -138,7 +138,7 @@ test("administrator can review feedback and export it", async ({ page }) => {
     page.getByText("Please add more local internship opportunities."),
   ).toBeVisible();
   await page
-    .locator(".form-card")
+    .locator(".form-card", { hasText: "Please add more local internship opportunities." })
     .getByRole("combobox", { name: "Status", exact: true })
     .selectOption("reviewing");
   await page

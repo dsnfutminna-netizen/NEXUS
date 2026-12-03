@@ -37,6 +37,8 @@ const tables = {
     id: `00000000-0000-4000-8000-${String(i + 20).padStart(12, "0")}`,
     source: i === 0 ? "live" : "sample",
     url: i === 0 ? "https://careers.example.edu/opportunity" : o.url,
+    deadline: i === 0 ? null : o.deadline,
+    fetched_at: i === 0 ? new Date().toISOString() : o.fetched_at,
     is_active: true,
   })),
   opportunity_skills: [],
@@ -45,6 +47,9 @@ const tables = {
   saved_opportunities: [],
   feedback_requests: [],
   feedback_notes: [],
+  skill_learning_resources: [],
+  skill_completions: [],
+  events: [],
 };
 for (const slug of new Set(tables.opportunities.flatMap((o) => o.careers))) {
   if (!tables.careers.some((c) => c.slug === slug))
