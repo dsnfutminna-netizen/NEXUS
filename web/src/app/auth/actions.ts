@@ -33,7 +33,10 @@ export async function authenticate(
     const db = await supabase();
     if (mode === "login") {
       const { error } = await db.auth.signInWithPassword({ email, password });
-      if (error) return { error: authError(error.code) };
+      if (error) {
+        console.error("[auth:signup]", error.status, error.code, error.message);
+        return { error: authError(error.code) };
+      }
       const {
         data: { user },
       } = await db.auth.getUser();
@@ -76,7 +79,10 @@ export async function authenticate(
           emailRedirectTo: site() + "/auth/callback",
         },
       });
-      if (error) return { error: authError(error.code) };
+      if (error) {
+        console.error("[auth:signup]", error.status, error.code, error.message);
+        return { error: authError(error.code) };
+      }
 
       if (data.session && data.user) {
         const { error: profileError } = await db.from("profiles").insert({
@@ -115,7 +121,10 @@ export async function authenticate(
       const { error } = await db.auth.resetPasswordForEmail(email, {
         redirectTo: site() + "/auth/callback?next=/reset-password",
       });
-      if (error) return { error: authError(error.code) };
+      if (error) {
+        console.error("[auth:signup]", error.status, error.code, error.message);
+        return { error: authError(error.code) };
+      }
       return {
         success:
           "If an account exists for this email, a password-reset link has been requested. Check your inbox and spam folder.",
@@ -128,7 +137,10 @@ export async function authenticate(
         email,
         options: { emailRedirectTo: site() + "/auth/callback" },
       });
-      if (error) return { error: authError(error.code) };
+      if (error) {
+        console.error("[auth:signup]", error.status, error.code, error.message);
+        return { error: authError(error.code) };
+      }
       return {
         success:
           "If confirmation is needed, a new email has been requested. Check your inbox and spam folder.",
